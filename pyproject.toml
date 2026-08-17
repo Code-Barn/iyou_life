@@ -1,17 +1,23 @@
 [project]
 name = "iyou-life"
 version = "0.1.0"
-description = "Add your description here"
+description = "Decentralized memorialization and legacy celebration platform — life.iyou.me"
 readme = "README.md"
 authors = [
     { name = "dcbyers13", email = "dcbyers13@gmail.com" }
 ]
 requires-python = ">=3.12"
-dependencies = []
+dependencies = [
+    "django>=5.2,<6.1",
+    "mozilla-django-oidc>=4.0.1",
+    "django-environ>=0.11.2",
+    "whitenoise>=6.8.2",
+]
 
-[project.scripts]
-iyou-life = "iyou_life:main"
+[project.optional-dependencies]
+dev = [
+    "ruff",
+]
 
-[build-system]
-requires = ["uv_build>=0.12.5,<0.13.0"]
-build-backend = "uv_build"
+[tool.uv]
+package = false

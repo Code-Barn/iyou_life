@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Claim Custodianship — {{ memorial.full_name }}{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto">
+  <h1 class="text-2xl font-bold text-gray-100 mb-2">Claim Custodianship</h1>
+  <p class="text-sm text-gray-400 mb-6">
+    You are claiming custodianship of the memorial for
+    <span class="text-gray-200 font-medium">{{ memorial.full_name }}</span>.
+  </p>
+  <form method="post" class="space-y-4 border border-gray-800 rounded-lg p-6 bg-gray-900/50">
+    {% csrf_token %}
+    {% for field in form %}
+      <div>
+        <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-gray-400 mb-1">
+          {{ field.label }}
+        </label>
+        {{ field }}
+        {% if field.help_text %}
+          <p class="text-xs text-gray-500 mt-1">{{ field.help_text }}</p>
+        {% endif %}
+        {% if field.errors %}
+          <ul class="text-xs text-red-400 mt-1">
+            {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+    {% endfor %}
+    <button type="submit" class="px-4 py-2 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium transition">
+      Claim Custodianship
+    </button>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<div class="space-y-8">
+  <section class="text-center py-12">
+    <h1 class="text-4xl font-bold tracking-tight mb-3">
+      <span class="text-gray-300">Sovereign</span> <span class="text-sky-400">Memorialization</span>
+    </h1>
+    <p class="text-gray-400 max-w-2xl mx-auto">
+      Decentralized tributes, canonical biopics, and community-verified legacy —
+      anchored on DID identity and the iyou protocol mesh.
+    </p>
+  </section>
+
+  <section>
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-lg font-semibold text-gray-200">
+        {% if scope %}
+          Memorials in <span class="text-sky-400 font-mono">{{ scope }}</span>
+        {% else %}
+          Recent Memorials
+        {% endif %}
+      </h2>
+      <span class="text-sm text-gray-500">{{ memorials|length }} result{{ memorials|length|pluralize }}</span>
+    </div>
+
+    {% if memorials %}
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {% for m in memorials %}
+          <a href="{% url 'core:memorial_detail' slug=m.slug %}"
+             class="block border border-gray-800 rounded-lg p-4 bg-gray-900/50 hover:border-sky-500/50 hover:bg-gray-900 transition group">
+            <div class="flex items-start justify-between">
+              <div>
+                <h3 class="font-semibold text-gray-200 group-hover:text-sky-400 transition">
+                  {{ m.full_name }}
+                </h3>
+                <p class="text-xs text-gray-500 font-mono mt-0.5">{{ m.slug }}</p>
+              </div>
+              {% if m.custodianship_type != "unclaimed" %}
+                <span class="text-xs px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
+                  claimed
+                </span>
+              {% endif %}
+            </div>
+            {% if m.birth_date or m.passing_date %}
+              <p class="text-xs text-gray-500 mt-2">
+                {% if m.birth_date %}{{ m.birth_date|date:"Y" }}{% endif %}
+                {% if m.birth_date and m.passing_date %}&mdash;{% endif %}
+                {% if m.passing_date %}{{ m.passing_date|date:"Y" }}{% endif %}
+              </p>
+            {% endif %}
+            {% if m.bio_summary %}
+              <p class="text-sm text-gray-400 mt-2 line-clamp-2">{{ m.bio_summary }}</p>
+            {% endif %}
+            <div class="flex items-center gap-3 mt-3 text-xs text-gray-500">
+              <span>{{ m.tributes.count }} tribute{{ m.tributes.count|pluralize }}</span>
+              {% if m.geographic_scope %}
+                <span class="font-mono text-sky-500/60">{{ m.geographic_scope }}</span>
+              {% endif %}
+            </div>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="text-center py-16 border border-gray-800 rounded-lg bg-gray-900/30">
+        <p class="text-gray-500">No memorials found{% if scope %} for this scope{% endif %}.</p>
+        {% if user.is_authenticated %}
+          <a href="{% url 'core:memorial_create' %}" class="inline-block mt-4 text-sky-400 hover:text-sky-300 text-sm">
+            Be the first to dedicate one &rarr;
+          </a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

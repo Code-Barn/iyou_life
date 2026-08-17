@@ -1,0 +1,48 @@
+{% load static %}{% spaceless %}<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}iyou_life{% endblock %} — life.iyou.me</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            sky: {
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#0284c7',
+            },
+            onyx: '#0B0F19',
+            slate: {
+              850: '#141b2d',
+              950: '#0a0e1a',
+            },
+          },
+        },
+      },
+    }
+  </script>
+  <link rel="stylesheet" href="{% static 'css/life.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-onyx text-gray-200 min-h-screen flex flex-col">
+  {% include "includes/_ecosystem_bar.html" %}
+  {% include "includes/_standard_header.html" %}
+  {% include "includes/_nav.html" %}
+
+  <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="border-t border-gray-800 py-6 text-center text-sm text-gray-500">
+    <p>&copy; {{ year|default:"2026" }} iyou_life &mdash; sovereign memorialization on <span class="text-sky-500">life.iyou.me</span></p>
+  </footer>
+
+  <script src="{% static 'js/theme.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>{% endspaceless %}

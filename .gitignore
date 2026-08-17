@@ -8,3 +8,15 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Django
+db.sqlite3
+staticfiles/
+*.log
+.env
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo

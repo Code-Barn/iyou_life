@@ -1,0 +1,29 @@
+<nav class="border-b border-gray-800 bg-gray-950/50">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center gap-4 flex-wrap">
+    <form action="{% url 'core:home' %}" method="get" class="flex-1 max-w-md">
+      <input
+        type="text"
+        name="q"
+        placeholder="Search memorials..."
+        class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-1.5 text-sm text-gray-200 placeholder-gray-500 focus:border-sky-500 focus:outline-none focus:ring-1 focus:ring-sky-500"
+        value="{{ request.GET.q|default:'' }}"
+      >
+    </form>
+
+    {% if user.is_authenticated %}
+      <a href="{% url 'core:memorial_create' %}" class="text-sm px-3 py-1.5 rounded bg-sky-600 hover:bg-sky-500 text-white font-medium transition">
+        + Dedicate a Memorial
+      </a>
+    {% endif %}
+
+    {% if request.geographic_scope %}
+      <span class="text-xs font-mono px-2 py-1 rounded-full border border-sky-500/40 text-sky-400 bg-sky-500/10">
+        {{ request.geographic_scope }}
+      </span>
+    {% else %}
+      <span class="text-xs font-mono px-2 py-1 rounded-full border border-gray-700 text-gray-500">
+        global
+      </span>
+    {% endif %}
+  </div>
+</nav>

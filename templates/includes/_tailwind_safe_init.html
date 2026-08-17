@@ -1,0 +1,23 @@
+{# Tailwind CDN + theme configuration — include in <head> before any component rendering #}
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        colors: {
+          sky: {
+            400: '#38bdf8',
+            500: '#0ea5e9',
+            600: '#0284c7',
+          },
+          onyx: '#0B0F19',
+          slate: {
+            850: '#141b2d',
+            950: '#0a0e1a',
+          },
+        },
+      },
+    },
+  }
+</script>

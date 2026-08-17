@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Merge Memorials — {{ memorial.full_name }}{% endblock %}
+{% block content %}
+<div class="max-w-2xl mx-auto">
+  <h1 class="text-2xl font-bold text-gray-100 mb-2">Merge Memorials</h1>
+  <p class="text-sm text-gray-400 mb-6">
+    Merge another memorial into
+    <span class="text-gray-200 font-medium">{{ memorial.full_name }}</span>.
+    All tributes from the source will be transferred here.
+  </p>
+  <form method="post" class="space-y-4 border border-gray-800 rounded-lg p-6 bg-gray-900/50">
+    {% csrf_token %}
+    {% for field in form %}
+      <div>
+        <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-gray-400 mb-1">
+          {{ field.label }}
+        </label>
+        {{ field }}
+        {% if field.errors %}
+          <ul class="text-xs text-red-400 mt-1">
+            {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+    {% endfor %}
+    <button type="submit" class="px-4 py-2 rounded bg-orange-600 hover:bg-orange-500 text-white text-sm font-medium transition">
+      Merge Memorials
+    </button>
+  </form>
+</div>
+{% endblock %}
