@@ -123,6 +123,9 @@ STORAGES = {
 # --- iyou_life Domain ---
 LIFE_BASE_DOMAIN = env("LIFE_BASE_DOMAIN", default="life.iyou.me")
 
+# --- Admin DID (ecosystem master override) ---
+ADMIN_DID = env("ADMIN_DID", default="")
+
 # --- Internationalization ---
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = "UTC"

@@ -1,5 +1,6 @@
 import json
 
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.http import Http404, JsonResponse
@@ -12,6 +13,11 @@ from .models import MemorialMergeRecord, MemorialProfile, Tribute
 
 def _is_custodian(user, memorial):
     return user.username in (memorial.creator_did, memorial.custodian_did)
+
+
+def _is_admin(user):
+    admin_did = getattr(settings, "ADMIN_DID", "")
+    return admin_did and user.username == admin_did
 
 
 def home(request):
@@ -32,11 +38,7 @@ def memorial_detail(request, slug):
     is_custodian = (
         request.user.is_authenticated and _is_custodian(request.user, memorial)
     )
-    is_creator_only = (
-        request.user.is_authenticated
-        and memorial.creator_did == request.user.username
-        and memorial.custodian_did != request.user.username
-    )
+    is_admin = request.user.is_authenticated and _is_admin(request.user)
     return render(
         request,
         "core/memorial_detail.html",
@@ -46,7 +48,7 @@ def memorial_detail(request, slug):
             "tributes": regular,
             "candle_count": candle_count,
             "is_custodian": is_custodian,
-            "is_creator_only": is_creator_only,
+            "is_admin": is_admin,
         },
     )
 
@@ -72,10 +74,37 @@ def memorial_create(request):
 
 
 @login_required
+def memorial_edit(request, slug):
+    memorial = get_object_or_404(MemorialProfile, slug=slug)
+    if not _is_custodian(request.user, memorial):
+        raise Http404("Not authorized.")
+    if memorial.is_locked:
+        return render(
+            request,
+            "core/memorial_detail.html",
+            {
+                "memorial": memorial,
+                "locked_error": "This memorial is under Commemoration Lock. Biographical facts are frozen.",
+                "pinned_tributes": memorial.tributes.filter(is_pinned=True, is_hidden=False),
+                "tributes": memorial.tributes.filter(is_pinned=False, is_hidden=False),
+                "candle_count": memorial.tributes.filter(tribute_type="candle").count(),
+                "is_custodian": True,
+                "is_admin": _is_admin(request.user),
+            },
+        )
+    if request.method == "POST":
+        form = MemorialProfileForm(request.POST, instance=memorial)
+        if form.is_valid():
+            form.save()
+            return redirect("core:memorial_detail", slug=slug)
+    else:
+        form = MemorialProfileForm(instance=memorial)
+    return render(request, "core/memorial_create.html", {"form": form, "editing": True})
+
+
+@login_required
 def memorial_tribute(request, slug):
     memorial = get_object_or_404(MemorialProfile, slug=slug)
-    if memorial.is_locked:
-        raise Http404("This memorial is locked.")
 
     if request.method == "POST":
         content_type = request.content_type or ""
@@ -125,8 +154,6 @@ def memorial_tribute(request, slug):
 @require_POST
 def candle_light(request, slug):
     memorial = get_object_or_404(MemorialProfile, slug=slug)
-    if memorial.is_locked:
-        return JsonResponse({"error": "Memorial is locked"}, status=403)
 
     did = request.user.username if request.user.is_authenticated else "anonymous"
     Tribute.objects.create(
@@ -160,6 +187,27 @@ def tribute_toggle_hide(request, tribute_id):
     tribute.is_hidden = not tribute.is_hidden
     tribute.save(update_fields=["is_hidden"])
     return JsonResponse({"is_hidden": tribute.is_hidden})
+
+
+@login_required
+@require_POST
+def memorial_lock_toggle(request, slug):
+    memorial = get_object_or_404(MemorialProfile, slug=slug)
+    if not (_is_custodian(request.user, memorial) or _is_admin(request.user)):
+        return JsonResponse({"error": "Forbidden"}, status=403)
+
+    memorial.is_locked = not memorial.is_locked
+    memorial.save(update_fields=["is_locked"])
+
+    action = "locked" if memorial.is_locked else "unlocked"
+    Tribute.objects.create(
+        memorial=memorial,
+        author_did=request.user.username,
+        author_name=request.user.get_full_name() or request.user.username,
+        tribute_type="condolence",
+        content=f"[SYSTEM] Memorial {action} for commemoration preservation by {request.user.username}.",
+    )
+    return redirect("core:memorial_detail", slug=slug)
 
 
 @login_required

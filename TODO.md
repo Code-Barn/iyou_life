@@ -78,6 +78,13 @@
 
 ## Phase 5: Anti-Vandalism & Commemoration Lock Hardening
 
-- [ ] Commemoration Mode toggle (Bio immutable freeze during traffic spikes)
-- [ ] Web-of-Trust (WoT) rate-limiting for unclaimed/public figure profiles
-- [ ] Blossom asset audit trail and Merkle revision history for bios
+> **Status: COMPLETED**
+
+- [x] Commemoration Lock toggle (`/memorial/<slug>/lock/`) — custodian + admin gated, system tribute audit
+- [x] Edit guard: locked memorials reject bio edits with warning, tributes and candles remain open
+- [x] Lock banner: amber/slate warning at top of detail page when `is_locked=True`
+- [x] Custodian lock/unlock button with CSRF protection
+- [x] `ADMIN_DID` setting for ecosystem master override
+- [x] Multi-stage Dockerfile (builder + runtime), docker-entrypoint.sh, .dockerignore, .env.example
+- [x] gunicorn 22.0+ production WSGI server
+- [x] 91/91 unit tests green (37 + 22 + 17 + 15) + 0 Ruff violations

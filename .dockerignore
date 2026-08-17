@@ -1,0 +1,13 @@
+.git
+.venv
+__pycache__
+*.pyc
+*.pyo
+*.sqlite3
+.env
+staticfiles/
+node_modules/
+docs/
+*.md
+.ruff_cache
+.DS_Store

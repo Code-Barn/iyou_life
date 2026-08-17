@@ -1,6 +1,25 @@
 {% extends "base.html" %}
 {% block title %}{{ memorial.full_name }}{% endblock %}
 {% block content %}
+
+  {# Commemoration Lock Banner #}
+  {% if memorial.is_locked %}
+    <div class="border border-amber-500/40 rounded-lg bg-amber-500/10 p-4 mb-6 flex items-start gap-3">
+      <svg class="w-5 h-5 text-amber-400 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+      <div>
+        <p class="text-sm font-medium text-amber-400">Commemoration Lock Active</p>
+        <p class="text-xs text-amber-400/70 mt-0.5">Biographical facts are frozen to protect against vandalism. Community tributes remain open.</p>
+      </div>
+    </div>
+  {% endif %}
+
+  {# Locked Edit Error #}
+  {% if locked_error %}
+    <div class="border border-red-500/30 rounded-lg bg-red-500/5 p-4 mb-6">
+      <p class="text-sm text-red-400">{{ locked_error }}</p>
+    </div>
+  {% endif %}
+
 <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
   {# LEFT PANE — Canonical Biopic #}
   <div class="lg:col-span-2 space-y-4">
@@ -104,11 +123,29 @@
           Claim Family Custodianship
         </a>
       {% endif %}
-      {% if is_custodian %}
+      {% if is_custodian or is_admin %}
         <a href="{% url 'core:memorial_merge' slug=memorial.slug %}"
            class="text-xs px-3 py-1.5 rounded border border-gray-700 text-gray-400 hover:bg-gray-800 transition">
           Merge Duplicate
         </a>
+        {% if not memorial.is_locked %}
+          <a href="{% url 'core:memorial_edit' slug=memorial.slug %}"
+             class="text-xs px-3 py-1.5 rounded border border-gray-700 text-gray-400 hover:bg-gray-800 transition">
+            Edit Bio
+          </a>
+        {% endif %}
+        <form method="post" action="{% url 'core:memorial_lock_toggle' slug=memorial.slug %}" class="inline">
+          {% csrf_token %}
+          <button type="submit"
+                  class="text-xs px-3 py-1.5 rounded border transition
+                         {% if memorial.is_locked %}
+                           border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10
+                         {% else %}
+                           border-amber-500/40 text-amber-400 hover:bg-amber-500/10
+                         {% endif %}">
+            {% if memorial.is_locked %}Unlock Memorial{% else %}Lock Memorial{% endif %}
+          </button>
+        </form>
       {% endif %}
     </div>
   </div>

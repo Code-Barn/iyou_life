@@ -126,7 +126,9 @@ class CandleLightEndpointTest(TestCase):
         self.memorial.save()
         self.client.force_login(self.user)
         response = self.client.post(f"/memorial/{self.memorial.slug}/candle/")
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 200)
+        data = json.loads(response.content)
+        self.assertEqual(data["candle_count"], 1)
 
     def test_candle_count_on_detail(self):
         self.client.force_login(self.user)

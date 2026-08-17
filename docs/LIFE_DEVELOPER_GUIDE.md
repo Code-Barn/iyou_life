@@ -28,11 +28,12 @@ uv run ruff check apps/
 | `DJANGO_SECRET_KEY` | (dev fallback) | Production secret key |
 | `DJANGO_DEBUG` | `true` | Debug mode |
 | `DJANGO_ALLOWED_HOSTS` | `*` | Comma-separated allowed hosts |
-| `DATABASE_URL` | `sqlite:///db.sqlite3` | Database connection string |
+| `DATABASE_URL` | `sqlite:///db.sqlite3` | Database connection string (PostgreSQL in production) |
 | `OIDC_BASE_URL` | `https://iyou.me` | iyou_idp base URL |
 | `OIDC_RP_CLIENT_ID` | `iyou-life-satellite-client` | OIDC client ID |
 | `LIFE_BASE_DOMAIN` | `life.iyou.me` | Base domain for subdomain routing |
 | `STATICFILES_STORAGE` | `StaticFilesStorage` | Set to `whitenoise.storage.CompressedManifestStaticFilesStorage` in production |
+| `ADMIN_DID` | (empty) | Ecosystem master admin DID for lock toggle override |
 
 ## Architecture
 
@@ -64,7 +65,7 @@ uv run ruff check apps/
 - Canonical biography (markdown)
 - Custodianship (unclaimed / claimed_family / public_trust)
 - Geographic scope for localized discovery
-- Anti-vandalism lock
+- Anti-vandalism lock (`is_locked`)
 
 **Tribute** — Fluid personal memories:
 - Types: memory, condolence, candle, photo
@@ -75,7 +76,7 @@ uv run ruff check apps/
 **MemorialMergeRecord** — Merge deduplication audit trail
 
 ### Presentation Layer (Three-Tier)
-1. **Layer 0** — `_ecosystem_bar.html`: Fixed top onyx bar with 11+ iyou mesh app links
+1. **Layer 0** — `_ecosystem_bar.html`: Fixed top onyx bar with iyou mesh app links
 2. **Layer 1** — `_standard_header.html`: Branding, DID auth indicator, theme switch
 3. **Layer 2** — `_nav.html`: Search, "Dedicate a Memorial", geographic scope pill
 4. **Layer 3** — Main canvas: Deep slate/onyx dark mode with `sky-500` accents
@@ -84,14 +85,29 @@ uv run ruff check apps/
 - `home` — Discovery portal with scope-filtered memorials
 - `memorial_detail` — Left: canonical biopic / Right: tribute stream
 - `memorial_create` — Authenticated memorial dedication
-- `memorial_tribute` — Post tributes to a memorial
-- `memorial_claim` — Next-of-kin custodianship claiming
-- `memorial_merge` — Merge duplicate memorials (custodian only)
+- `memorial_edit` — Custodian bio editing (blocked when locked)
+- `memorial_tribute` — Post tributes (JSON or form, works when locked)
+- `candle_light` — One-click candle (works when locked)
+- `memorial_claim` — Next-of-kin kinship attestation
+- `memorial_merge` — Atomic merge with tombstoning (custodian only)
+- `memorial_lock_toggle` — Commemoration lock (custodian + admin)
+
+### Commemoration Lock
+When `MemorialProfile.is_locked = True`:
+- Bio editing is blocked with a warning banner
+- Tribute creation (form and JSON) remains open
+- Candle lighting remains open
+- Lock/unlock toggle available to custodian and `ADMIN_DID`
+- System tribute audit record created on each toggle
 
 ## Project Structure
 
 ```
 iyou_life/
+├── Dockerfile              # Multi-stage (builder + runtime)
+├── docker-entrypoint.sh    # Migrate + gunicorn
+├── .dockerignore
+├── .env.example
 ├── manage.py
 ├── pyproject.toml
 ├── config/
@@ -105,34 +121,43 @@ iyou_life/
 │       ├── models.py     # MemorialProfile, Tribute, MemorialMergeRecord
 │       ├── views.py      # All view functions
 │       ├── urls.py       # App URL patterns
-│       ├── forms.py      # ModelForms and claim/merge forms
+│       ├── forms.py      # ModelForms, kinship claim, merge forms
 │       ├── admin.py      # Admin registrations with inlines
-│       └── tests/        # 37 unit tests
+│       └── tests/        # 91 unit tests
 ├── templates/
 │   ├── base.html
 │   ├── core/             # Page templates
 │   └── includes/         # Three-tier partials
 └── static/
     ├── css/life.css
-    └── js/theme.js
+    └── js/
+        ├── theme.js
+        └── blossom_signer.js
 ```
 
-## Production Deployment
+## Docker Deployment
 
-1. Set `STATICFILES_STORAGE=whitenoise.storage.CompressedManifestStaticFilesStorage`
-2. Run `uv run python manage.py collectstatic`
-3. Configure `DATABASE_URL` for PostgreSQL
-4. Set `DJANGO_SECRET_KEY` and `DJANGO_DEBUG=false`
-5. Configure `LIFE_BASE_DOMAIN` for your deployment
-6. Ensure OIDC endpoints point to your `iyou_idp` instance
+```bash
+# Build
+docker build -t iyou-life .
+
+# Run
+docker run -p 8000:8000 --env-file .env iyou-life
+```
+
+The multi-stage Dockerfile:
+- **Builder stage**: `python:3.12-slim`, installs `uv`, syncs deps, runs `collectstatic`
+- **Runtime stage**: `python:3.12-slim`, non-root `appuser` (UID 10001), gunicorn on port 8000
+- Entrypoint runs `migrate --noinput` then starts gunicorn (4 workers, 60s timeout)
 
 ## Testing
 
 ```bash
-uv run python manage.py test apps.core          # All tests
-uv run python manage.py test apps.core.tests.test_auth      # Auth tests
-uv run python manage.py test apps.core.tests.test_middleware # Middleware tests
-uv run python manage.py test apps.core.tests.test_memorials # Model/view tests
+uv run python manage.py test apps.core                              # All 91 tests
+uv run python manage.py test apps.core.tests.test_auth              # OIDC auth
+uv run python manage.py test apps.core.tests.test_middleware         # Subdomain routing
+uv run python manage.py test apps.core.tests.test_memorials         # Models + views
+uv run python manage.py test apps.core.tests.test_tributes          # Candle, filter, pin/hide
+uv run python manage.py test apps.core.tests.test_claims_and_merges # Kinship + merge
+uv run python manage.py test apps.core.tests.test_lock_and_container # Lock + containerization
 ```
-
-37 tests covering OIDC mapping, subdomain routing, memorial CRUD, tributes, merging, and custodianship.
