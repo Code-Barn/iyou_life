@@ -1,6 +1,7 @@
 import json
 
 from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -31,6 +32,11 @@ def memorial_detail(request, slug):
     is_custodian = (
         request.user.is_authenticated and _is_custodian(request.user, memorial)
     )
+    is_creator_only = (
+        request.user.is_authenticated
+        and memorial.creator_did == request.user.username
+        and memorial.custodian_did != request.user.username
+    )
     return render(
         request,
         "core/memorial_detail.html",
@@ -40,6 +46,7 @@ def memorial_detail(request, slug):
             "tributes": regular,
             "candle_count": candle_count,
             "is_custodian": is_custodian,
+            "is_creator_only": is_creator_only,
         },
     )
 
@@ -158,12 +165,36 @@ def tribute_toggle_hide(request, tribute_id):
 @login_required
 def memorial_claim(request, slug):
     memorial = get_object_or_404(MemorialProfile, slug=slug)
+
+    if memorial.custodian_did and memorial.custodian_did != request.user.username:
+        return render(
+            request,
+            "core/memorial_claim.html",
+            {
+                "memorial": memorial,
+                "error": "This memorial already has a custodian. Only the existing custodian may manage it.",
+            },
+        )
+
     if request.method == "POST":
         form = MemorialClaimForm(request.POST)
         if form.is_valid():
-            memorial.custodian_did = request.user.username
-            memorial.custodianship_type = "claimed_family"
-            memorial.save()
+            with transaction.atomic():
+                memorial.custodian_did = request.user.username
+                memorial.custodianship_type = "claimed_family"
+                memorial.save()
+                Tribute.objects.create(
+                    memorial=memorial,
+                    author_did=request.user.username,
+                    author_name=request.user.get_full_name() or request.user.username,
+                    tribute_type="memory",
+                    content=(
+                        f"[SYSTEM] Custodianship claimed by {request.user.username} "
+                        f"as {form.cleaned_data['claimant_relationship']}. "
+                        f"Attestation: {form.cleaned_data['attestation_statement']}"
+                    ),
+                    relationship_tag=form.cleaned_data["claimant_relationship"],
+                )
             return redirect("core:memorial_detail", slug=slug)
     else:
         form = MemorialClaimForm()
@@ -177,6 +208,10 @@ def memorial_claim(request, slug):
 @login_required
 def memorial_merge(request, slug):
     memorial = get_object_or_404(MemorialProfile, slug=slug)
+
+    if not _is_custodian(request.user, memorial):
+        raise Http404("Not authorized.")
+
     if request.method == "POST":
         form = MemorialMergeForm(request.POST)
         if form.is_valid():
@@ -190,14 +225,33 @@ def memorial_merge(request, slug):
                     "core/memorial_merge.html",
                     {"memorial": memorial, "form": form},
                 )
-            Tribute.objects.filter(memorial=source).update(memorial=memorial)
-            MemorialMergeRecord.objects.create(
-                target_memorial=memorial,
-                source_memorial_id=source.id,
-                merged_by_did=request.user.username,
-                reason=form.cleaned_data["reason"],
-            )
-            source.delete()
+
+            if source.id == memorial.id:
+                form.add_error("source_slug", "Cannot merge a memorial into itself.")
+                return render(
+                    request,
+                    "core/memorial_merge.html",
+                    {"memorial": memorial, "form": form},
+                )
+
+            with transaction.atomic():
+                Tribute.objects.filter(memorial=source).update(memorial=memorial)
+                MemorialMergeRecord.objects.create(
+                    target_memorial=memorial,
+                    source_memorial_id=source.id,
+                    merged_by_did=request.user.username,
+                    reason=form.cleaned_data["reason"],
+                )
+                tombstone_notice = (
+                    f"[TOMBSTONE] This memorial has been merged into "
+                    f"'{memorial.slug}' ({memorial.full_name}). "
+                    f"All tributes and records have been transferred. "
+                    f"Merged by {request.user.username}."
+                )
+                source.bio_summary = tombstone_notice + "\n\n" + source.bio_summary
+                source.is_locked = True
+                source.save(update_fields=["bio_summary", "is_locked"])
+
             return redirect("core:memorial_detail", slug=slug)
     else:
         form = MemorialMergeForm()

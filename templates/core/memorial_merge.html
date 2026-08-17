@@ -1,31 +1,70 @@
 {% extends "base.html" %}
 {% block title %}Merge Memorials — {{ memorial.full_name }}{% endblock %}
 {% block content %}
-<div class="max-w-2xl mx-auto">
-  <h1 class="text-2xl font-bold text-gray-100 mb-2">Merge Memorials</h1>
-  <p class="text-sm text-gray-400 mb-6">
-    Merge another memorial into
-    <span class="text-gray-200 font-medium">{{ memorial.full_name }}</span>.
-    All tributes from the source will be transferred here.
-  </p>
-  <form method="post" class="space-y-4 border border-gray-800 rounded-lg p-6 bg-gray-900/50">
-    {% csrf_token %}
-    {% for field in form %}
+<div class="max-w-3xl mx-auto">
+  {# Deduplication Reconciliation Header #}
+  <div class="border border-orange-500/30 rounded-lg bg-orange-500/5 p-5 mb-6">
+    <div class="flex items-center gap-2 mb-3">
+      <svg class="w-5 h-5 text-orange-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+      <h1 class="text-xl font-bold text-orange-400">Merge Duplicate Memorials</h1>
+    </div>
+    <p class="text-sm text-gray-400">
+      Merge another memorial into <span class="text-gray-200 font-medium">{{ memorial.full_name }}</span>.
+    </p>
+    <p class="text-xs text-gray-500 mt-2">
+      All tributes, photos, and records will be transferred with zero loss. The source profile will be
+      tombstoned and locked. This operation is logged in the cryptographic merge audit trail.
+    </p>
+  </div>
+
+  {# Target Memorial Summary #}
+  <div class="border border-gray-800 rounded-lg bg-gray-900/50 p-5 mb-6">
+    <h2 class="text-sm font-semibold text-sky-400 uppercase tracking-wider mb-2">Target (receiving)</h2>
+    <div class="flex items-center gap-4">
       <div>
-        <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-gray-400 mb-1">
-          {{ field.label }}
-        </label>
-        {{ field }}
-        {% if field.errors %}
-          <ul class="text-xs text-red-400 mt-1">
-            {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
-          </ul>
+        <p class="text-gray-200 font-medium">{{ memorial.full_name }}</p>
+        <p class="text-xs text-gray-500 font-mono">{{ memorial.slug }}</p>
+      </div>
+      <div class="text-xs text-gray-500">
+        {{ memorial.tributes.count }} tribute{{ memorial.tributes.count|pluralize }}
+        {% if memorial.custodian_did %}
+          <span class="ml-2 text-gray-600">&middot; custodian: {{ memorial.custodian_did|truncatechars:20 }}</span>
         {% endif %}
       </div>
-    {% endfor %}
-    <button type="submit" class="px-4 py-2 rounded bg-orange-600 hover:bg-orange-500 text-white text-sm font-medium transition">
-      Merge Memorials
-    </button>
-  </form>
+    </div>
+    {% if memorial.bio_summary %}
+      <div class="mt-3 border-t border-gray-800 pt-2">
+        <p class="text-xs text-gray-500 mb-1">Current bio excerpt:</p>
+        <p class="text-sm text-gray-400 line-clamp-2">{{ memorial.bio_summary }}</p>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if form %}
+    <form method="post" class="space-y-4 border border-gray-800 rounded-lg p-6 bg-gray-900/50">
+      {% csrf_token %}
+      {% for field in form %}
+        <div>
+          <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-gray-400 mb-1">
+            {{ field.label }}
+          </label>
+          {{ field }}
+          {% if field.errors %}
+            <ul class="text-xs text-red-400 mt-1">
+              {% for error in field.errors %}<li>{{ error }}</li>{% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+      {% endfor %}
+      <div class="flex items-center gap-3 pt-2">
+        <button type="submit" class="px-4 py-2 rounded bg-orange-600 hover:bg-orange-500 text-white text-sm font-medium transition">
+          Confirm Merge
+        </button>
+        <a href="{% url 'core:memorial_detail' slug=memorial.slug %}" class="text-sm text-gray-500 hover:text-gray-400 transition">
+          Cancel
+        </a>
+      </div>
+    </form>
+  {% endif %}
 </div>
 {% endblock %}

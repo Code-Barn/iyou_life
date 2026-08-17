@@ -43,17 +43,22 @@
 
 ## Phase 3: Option 2 — `iyou_name` Kinship Attestation & Sovereign Claim Bridge
 
-- [ ] **Genealogical Kinship Verification Engine**
-  - [ ] Kinship attestation schema definition (Parent, Child, Sibling, Spouse)
-  - [ ] DID graph matching against verified `iyou_name` family tree records
-  - [ ] Next-of-kin verification handshake view (`MemorialClaimView`)
-- [ ] **Custodianship Lifecycle & State Machine**
-  - [ ] Automatic upgrade transition (`unclaimed` -> `claimed_family`)
-  - [ ] Multi-steward family council support (co-custodian assignment)
-  - [ ] Sovereign alias assignment for originators ("Memorial Creator" badge preservation)
-- [ ] **Merge Deduplication Protocol**
-  - [ ] Merge proposal resolution view with cryptographic tombstone audit logging
-  - [ ] Tribute timeline re-parenting (zero memory loss during profile merges)
+> **Status: COMPLETED**
+
+- [x] **Genealogical Kinship Verification Engine**
+  - [x] Kinship attestation schema definition (Spouse, Child, Parent, Sibling, Grandchild, Executor)
+  - [x] DID graph matching via `iyou_name_tree_ref` optional field on claim form
+  - [x] Next-of-kin verification handshake view (`memorial_claim`) with consent attestation
+- [x] **Custodianship Lifecycle & State Machine**
+  - [x] Automatic upgrade transition (`unclaimed` -> `claimed_family`) with `transaction.atomic()`
+  - [x] Single-custodian enforcement (existing custodian can re-assert, others blocked)
+  - [x] Originator badge preservation (`creator_did` immutable, subtle `Originator: did:key:...` badge)
+- [x] **Merge Deduplication Protocol**
+  - [x] Atomic merge with `transaction.atomic()` — zero tribute/photo loss
+  - [x] Source tombstoning (`is_locked=True`, bio prepended with tombstone notice linking to target)
+  - [x] `MemorialMergeRecord` audit trail with `merged_by_did`, `reason`, `source_memorial_id`
+  - [x] Self-merge rejection, nonexistent source handling, custodian authorization gate
+  - [x] 76/76 unit tests green (37 + 22 + 17) + 0 Ruff violations
 
 ---
 

@@ -10,10 +10,29 @@
           <h1 class="text-2xl font-bold text-gray-100">{{ memorial.full_name }}</h1>
           <p class="text-xs font-mono text-gray-500 mt-0.5">{{ memorial.slug }}</p>
         </div>
-        {% if memorial.custodianship_type != "unclaimed" %}
-          <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+      </div>
+
+      {# Badge Matrix #}
+      <div class="flex items-center gap-2 flex-wrap mb-4">
+        {% if memorial.custodianship_type == "claimed_family" %}
+          <span class="text-xs px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/30 flex items-center gap-1">
             <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
-            {{ memorial.get_custodianship_type_display }}
+            Family Heirloom
+          </span>
+        {% elif memorial.custodianship_type == "public_trust" %}
+          <span class="text-xs px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/30 flex items-center gap-1">
+            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/></svg>
+            Public Figure Trust
+          </span>
+        {% else %}
+          <span class="text-xs px-2 py-0.5 rounded bg-gray-500/10 text-gray-400 border border-gray-700">
+            Unclaimed Community Memorial
+          </span>
+        {% endif %}
+
+        {% if memorial.custodian_did and memorial.creator_did and memorial.creator_did != memorial.custodian_did %}
+          <span class="text-xs px-2 py-0.5 rounded bg-gray-800/50 text-gray-500 border border-gray-700/50" title="Original creator preserved as sovereign originator">
+            Originator: {{ memorial.creator_did|truncatechars:18 }}
           </span>
         {% endif %}
       </div>
@@ -77,17 +96,18 @@
       </div>
     </div>
 
+    {# Action Buttons #}
     <div class="flex gap-2 flex-wrap">
       {% if user.is_authenticated and memorial.custodianship_type == "unclaimed" %}
         <a href="{% url 'core:memorial_claim' slug=memorial.slug %}"
-           class="text-xs px-3 py-1.5 rounded border border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/10 transition">
-          Claim Custodianship
+           class="text-xs px-3 py-1.5 rounded border border-sky-500/40 text-sky-400 hover:bg-sky-500/10 transition">
+          Claim Family Custodianship
         </a>
       {% endif %}
-      {% if user.is_authenticated and memorial.custodian_did == user.username %}
+      {% if is_custodian %}
         <a href="{% url 'core:memorial_merge' slug=memorial.slug %}"
            class="text-xs px-3 py-1.5 rounded border border-gray-700 text-gray-400 hover:bg-gray-800 transition">
-          Merge Memorials
+          Merge Duplicate
         </a>
       {% endif %}
     </div>
@@ -263,7 +283,6 @@
 {% block extra_js %}
 <script>
 (function() {
-  // --- Candle Light ---
   const candleBtn = document.getElementById('candle-btn');
   if (candleBtn) {
     candleBtn.addEventListener('click', async function() {
@@ -281,7 +300,6 @@
     });
   }
 
-  // --- Tribute Filter Pills ---
   const pills = document.querySelectorAll('.tribute-pill');
   pills.forEach(function(pill) {
     pill.addEventListener('click', function() {
@@ -291,16 +309,11 @@
       this.className = 'tribute-pill text-xs px-3 py-1 rounded-full border border-sky-500/40 text-sky-400 bg-sky-500/10 transition';
       const filter = this.dataset.filter;
       document.querySelectorAll('[data-tribute-type]').forEach(function(card) {
-        if (filter === 'all' || card.dataset.tributeType === filter) {
-          card.style.display = '';
-        } else {
-          card.style.display = 'none';
-        }
+        card.style.display = (filter === 'all' || card.dataset.tributeType === filter) ? '' : 'none';
       });
     });
   });
 
-  // --- Tribute Photo Dropzone ---
   const pDz = document.getElementById('tribute-photo-dropzone');
   const pInput = document.getElementById('tribute-photo-input');
   const pHashEl = document.getElementById('tribute-photo-hash');
@@ -316,7 +329,6 @@
     });
   }
 
-  // --- Custodian Pin/Hide ---
   document.querySelectorAll('.pin-btn, .hide-btn').forEach(function(btn) {
     btn.addEventListener('click', async function() {
       const resp = await fetch(this.dataset.action, {

@@ -2,6 +2,15 @@ from django import forms
 
 from .models import MemorialProfile, Tribute
 
+KINSHIP_RELATIONSHIP_CHOICES = [
+    ("Spouse", "Spouse"),
+    ("Child", "Child"),
+    ("Parent", "Parent"),
+    ("Sibling", "Sibling"),
+    ("Grandchild", "Grandchild"),
+    ("Executor", "Executor / Legal Representative"),
+]
+
 
 class MemorialProfileForm(forms.ModelForm):
     class Meta:
@@ -35,9 +44,27 @@ class TributeForm(forms.ModelForm):
 
 
 class MemorialClaimForm(forms.Form):
-    relationship_proof = forms.CharField(
+    claimant_relationship = forms.ChoiceField(
+        choices=KINSHIP_RELATIONSHIP_CHOICES,
+        label="Your relationship to the deceased",
+    )
+    attestation_statement = forms.CharField(
         widget=forms.Textarea(attrs={"rows": 4}),
-        help_text="Describe your relationship and any verifiable details.",
+        label="Attestation statement",
+        help_text=(
+            "Describe your relationship and any verifiable details. "
+            "By submitting, you attest under penalty of perjury that this claim is truthful."
+        ),
+    )
+    iyou_name_tree_ref = forms.CharField(
+        required=False,
+        max_length=255,
+        label="iyou_name tree reference (optional)",
+        help_text="URL or tree UUID linking to your genealogical record on iyou_name.",
+    )
+    consent_signature_ack = forms.BooleanField(
+        required=True,
+        label="I affirm this claim under my sovereign DID identity",
     )
 
 
@@ -47,5 +74,5 @@ class MemorialMergeForm(forms.Form):
     )
     reason = forms.CharField(
         widget=forms.Textarea(attrs={"rows": 3}),
-        label="Merge reason",
+        label="Merge reason / deduplication note",
     )
