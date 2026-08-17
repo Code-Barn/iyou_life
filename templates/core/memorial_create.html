@@ -21,9 +21,57 @@
         {% endif %}
       </div>
     {% endfor %}
+
+    <div>
+      <label class="block text-sm font-medium text-gray-400 mb-1">Portrait Photo</label>
+      <div id="portrait-dropzone"
+           class="border-2 border-dashed border-gray-700 rounded-lg p-6 text-center cursor-pointer hover:border-sky-500/50 transition">
+        <p class="text-sm text-gray-500">Drag &amp; drop a portrait photo, or click to select</p>
+        <p class="text-xs text-gray-600 mt-1">SHA-256 hashed client-side before upload</p>
+        <input type="file" id="portrait-input" accept="image/*" class="hidden">
+      </div>
+      <div id="portrait-preview" class="mt-2 hidden">
+        <img id="portrait-img" class="w-24 h-24 rounded object-cover border border-gray-700" alt="Portrait preview">
+        <p id="portrait-hash" class="text-xs text-gray-500 font-mono mt-1 break-all"></p>
+      </div>
+      <input type="hidden" name="primary_photo_hash" id="primary_photo_hash" value="">
+    </div>
+
     <button type="submit" class="px-4 py-2 rounded bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium transition">
       Create Memorial
     </button>
   </form>
 </div>
+
+{% block extra_js %}
+<script>
+(function() {
+  const dz = document.getElementById('portrait-dropzone');
+  const input = document.getElementById('portrait-input');
+  const preview = document.getElementById('portrait-preview');
+  const img = document.getElementById('portrait-img');
+  const hashInput = document.getElementById('primary_photo_hash');
+  const hashDisplay = document.getElementById('portrait-hash');
+
+  dz.addEventListener('click', () => input.click());
+  dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('border-sky-500'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('border-sky-500'));
+  dz.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dz.classList.remove('border-sky-500');
+    if (e.dataTransfer.files.length) processFile(e.dataTransfer.files[0]);
+  });
+  input.addEventListener('change', () => { if (input.files.length) processFile(input.files[0]); });
+
+  async function processFile(file) {
+    img.src = URL.createObjectURL(file);
+    preview.classList.remove('hidden');
+    hashDisplay.textContent = 'Computing SHA-256...';
+    const result = await BlossomSigner.uploadToBlossom(file);
+    hashInput.value = result.hash;
+    hashDisplay.textContent = result.hash;
+  }
+})();
+</script>
+{% endblock %}
 {% endblock %}

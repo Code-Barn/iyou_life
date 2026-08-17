@@ -1,9 +1,16 @@
+import json
+
 from django.contrib.auth.decorators import login_required
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from .forms import MemorialClaimForm, MemorialMergeForm, MemorialProfileForm, TributeForm
 from .models import MemorialMergeRecord, MemorialProfile, Tribute
+
+
+def _is_custodian(user, memorial):
+    return user.username in (memorial.creator_did, memorial.custodian_did)
 
 
 def home(request):
@@ -20,6 +27,10 @@ def memorial_detail(request, slug):
     tributes = memorial.tributes.filter(is_hidden=False)
     pinned = tributes.filter(is_pinned=True)
     regular = tributes.filter(is_pinned=False)
+    candle_count = memorial.tributes.filter(tribute_type="candle").count()
+    is_custodian = (
+        request.user.is_authenticated and _is_custodian(request.user, memorial)
+    )
     return render(
         request,
         "core/memorial_detail.html",
@@ -27,6 +38,8 @@ def memorial_detail(request, slug):
             "memorial": memorial,
             "pinned_tributes": pinned,
             "tributes": regular,
+            "candle_count": candle_count,
+            "is_custodian": is_custodian,
         },
     )
 
@@ -38,6 +51,9 @@ def memorial_create(request):
         if form.is_valid():
             profile = form.save(commit=False)
             profile.creator_did = request.user.username
+            photo_hash = request.POST.get("primary_photo_hash", "")
+            if photo_hash:
+                profile.primary_photo_hash = photo_hash
             scope = getattr(request, "geographic_scope", None)
             if scope:
                 profile.geographic_scope = scope
@@ -53,14 +69,36 @@ def memorial_tribute(request, slug):
     memorial = get_object_or_404(MemorialProfile, slug=slug)
     if memorial.is_locked:
         raise Http404("This memorial is locked.")
+
     if request.method == "POST":
-        form = TributeForm(request.POST)
-        if form.is_valid():
-            tribute = form.save(commit=False)
-            tribute.memorial = memorial
-            tribute.author_did = request.user.username
+        content_type = request.content_type or ""
+        if "application/json" in content_type:
+            try:
+                data = json.loads(request.body)
+            except json.JSONDecodeError:
+                return JsonResponse({"error": "Invalid JSON"}, status=400)
+            tribute = Tribute(
+                memorial=memorial,
+                author_did=request.user.username,
+                author_name=data.get("author_name", request.user.username),
+                relationship_tag=data.get("relationship_tag", "Friend"),
+                tribute_type=data.get("tribute_type", "memory"),
+                content=data.get("content", ""),
+                media_hash=data.get("media_hash", ""),
+                nostr_event_id=data.get("nostr_event_id", ""),
+            )
             tribute.save()
-            return redirect("core:memorial_detail", slug=slug)
+            return JsonResponse({"id": str(tribute.id), "status": "created"})
+        else:
+            form = TributeForm(request.POST)
+            if form.is_valid():
+                tribute = form.save(commit=False)
+                tribute.memorial = memorial
+                tribute.author_did = request.user.username
+                tribute.media_hash = request.POST.get("media_hash", "")
+                tribute.nostr_event_id = request.POST.get("nostr_event_id", "")
+                tribute.save()
+                return redirect("core:memorial_detail", slug=slug)
     else:
         form = TributeForm()
     return render(
@@ -70,8 +108,51 @@ def memorial_tribute(request, slug):
             "memorial": memorial,
             "tribute_form": form,
             "tributes": memorial.tributes.filter(is_hidden=False),
+            "candle_count": memorial.tributes.filter(tribute_type="candle").count(),
+            "is_custodian": request.user.is_authenticated
+            and _is_custodian(request.user, memorial),
         },
     )
+
+
+@require_POST
+def candle_light(request, slug):
+    memorial = get_object_or_404(MemorialProfile, slug=slug)
+    if memorial.is_locked:
+        return JsonResponse({"error": "Memorial is locked"}, status=403)
+
+    did = request.user.username if request.user.is_authenticated else "anonymous"
+    Tribute.objects.create(
+        memorial=memorial,
+        author_did=did,
+        author_name=request.user.get_full_name() or "Anonymous" if request.user.is_authenticated else "Anonymous",
+        tribute_type="candle",
+        content="Lit a memorial candle",
+    )
+    count = memorial.tributes.filter(tribute_type="candle").count()
+    return JsonResponse({"candle_count": count})
+
+
+@login_required
+@require_POST
+def tribute_toggle_pin(request, tribute_id):
+    tribute = get_object_or_404(Tribute, id=tribute_id)
+    if not _is_custodian(request.user, tribute.memorial):
+        return JsonResponse({"error": "Forbidden"}, status=403)
+    tribute.is_pinned = not tribute.is_pinned
+    tribute.save(update_fields=["is_pinned"])
+    return JsonResponse({"is_pinned": tribute.is_pinned})
+
+
+@login_required
+@require_POST
+def tribute_toggle_hide(request, tribute_id):
+    tribute = get_object_or_404(Tribute, id=tribute_id)
+    if not _is_custodian(request.user, tribute.memorial):
+        return JsonResponse({"error": "Forbidden"}, status=403)
+    tribute.is_hidden = not tribute.is_hidden
+    tribute.save(update_fields=["is_hidden"])
+    return JsonResponse({"is_hidden": tribute.is_hidden})
 
 
 @login_required

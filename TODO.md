@@ -22,19 +22,22 @@
 
 ## Phase 2: Option 1 — Blossom Media Ingestion & Nostr Tribute Pipeline
 
-- [ ] **Blossom (BUD-01) Media Pipeline**
-  - [ ] Client-side SHA-256 media hashing in browser (`crypto.subtle.digest`)
-  - [ ] Drag-and-drop avatar/portrait upload on memorial creation/edit
-  - [ ] Media dropzone for archival tribute photos (`media_hash` indexing)
-  - [ ] CDN integration helper for `https://cdn.iyou.me/blob/<hash>` resolution
-- [ ] **Nostr Event Signing & Loopback Bridge**
-  - [ ] Client-side loopback connector (`ws://127.0.0.1:9001` / `wss://home.iyou.me:9001`)
-  - [ ] Nostr Kind 1111 / Kind 1 tribute payload builder with tagging (`["e", memorial_uuid]`, `["rel", tag]`, `["t", type]`)
-  - [ ] Graceful 300ms bridge timeout probe with manual fallback modal
-- [ ] **Interactive Memorial Features**
-  - [ ] One-click virtual candle lighting with instant UI count increment
-  - [ ] Category filtration on Tribute Stream (All, Memories, Condolences, Candles, Photos)
-  - [ ] Custodian soft-hide toggle and pinning controls in view layer
+> **Status: COMPLETED**
+
+- [x] **Blossom (BUD-01) Media Pipeline**
+  - [x] Client-side SHA-256 media hashing in browser (`crypto.subtle.digest`)
+  - [x] Drag-and-drop avatar/portrait upload on memorial creation/edit
+  - [x] Media dropzone for archival tribute photos (`media_hash` indexing)
+  - [x] CDN integration helper for `https://cdn.iyou.me/blob/<hash>` resolution
+- [x] **Nostr Event Signing & Loopback Bridge**
+  - [x] Client-side loopback connector (`ws://127.0.0.1:9001` / `wss://home.iyou.me:9001`)
+  - [x] Nostr Kind 1111 / Kind 1 tribute payload builder with tagging (`["e", memorial_uuid]`, `["rel", tag]`, `["t", type]`)
+  - [x] Graceful 300ms bridge timeout probe with manual fallback modal
+- [x] **Interactive Memorial Features**
+  - [x] One-click virtual candle lighting with instant UI count increment
+  - [x] Category filtration on Tribute Stream (All, Memories, Condolences, Candles, Photos)
+  - [x] Custodian soft-hide toggle and pinning controls in view layer
+  - [x] 59/59 unit tests green (37 Phase 1 + 22 Phase 2) + 0 Ruff violations
 
 ---
 

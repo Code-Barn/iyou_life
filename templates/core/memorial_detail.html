@@ -18,6 +18,15 @@
         {% endif %}
       </div>
 
+      {% if memorial.primary_photo_hash %}
+        <div class="mb-4">
+          <img src="https://cdn.iyou.me/blob/{{ memorial.primary_photo_hash }}"
+               alt="Portrait of {{ memorial.full_name }}"
+               class="w-full max-w-xs rounded-lg border border-gray-700 object-cover"
+               onerror="this.style.display='none'">
+        </div>
+      {% endif %}
+
       <dl class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
         {% if memorial.birth_date %}
           <dt class="text-gray-500">Born</dt>
@@ -86,15 +95,40 @@
 
   {# RIGHT PANE — Tribute Stream #}
   <div class="lg:col-span-3 space-y-4">
+    {# Virtual Candle Deck #}
+    <div class="border border-amber-500/30 rounded-lg bg-amber-500/5 p-4 flex items-center gap-4">
+      <button id="candle-btn" data-slug="{{ memorial.slug }}"
+              class="px-4 py-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-400 font-medium text-sm transition flex items-center gap-2">
+        <svg class="w-5 h-5 animate-pulse" fill="currentColor" viewBox="0 0 20 20">
+          <path d="M10 2a1 1 0 011 1v1.323l3.954 1.582 1.141-.985a1 1 0 011.37.11l.7.7a1 1 0 01.11 1.37l-.985 1.141L18 11.677V13a1 1 0 01-1 1h-1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4H3a1 1 0 01-1-1v-1.323l3.954-1.582 1.141.985a1 1 0 001.37-.11l.7-.7a1 1 0 00-.11-1.37l-.985-1.141L5 4.323V3a1 1 0 011-1h3z"/>
+        </svg>
+        Light a Candle
+      </button>
+      <div class="flex items-center gap-2">
+        <span id="candle-count" class="text-2xl font-bold text-amber-400">{{ candle_count }}</span>
+        <span class="text-xs text-gray-500">candle{{ candle_count|pluralize }}</span>
+      </div>
+    </div>
+
+    {# Tribute Filter Pills #}
+    <div class="flex items-center gap-2 flex-wrap" id="tribute-filters">
+      <button data-filter="all" class="tribute-pill text-xs px-3 py-1 rounded-full border border-sky-500/40 text-sky-400 bg-sky-500/10 transition">All</button>
+      <button data-filter="memory" class="tribute-pill text-xs px-3 py-1 rounded-full border border-gray-700 text-gray-400 hover:border-gray-600 transition">Stories</button>
+      <button data-filter="condolence" class="tribute-pill text-xs px-3 py-1 rounded-full border border-gray-700 text-gray-400 hover:border-gray-600 transition">Condolences</button>
+      <button data-filter="candle" class="tribute-pill text-xs px-3 py-1 rounded-full border border-gray-700 text-gray-400 hover:border-gray-600 transition">Candles</button>
+      <button data-filter="photo" class="tribute-pill text-xs px-3 py-1 rounded-full border border-gray-700 text-gray-400 hover:border-gray-600 transition">Photos</button>
+    </div>
+
     <div class="border border-gray-800 rounded-lg bg-gray-900/50 p-5">
       <h2 class="text-lg font-semibold text-gray-200 mb-4">
         Tribute Stream
         <span class="text-sm font-normal text-gray-500">({{ pinned_tributes|length|add:tributes|length }})</span>
       </h2>
 
+      {# Tribute Form #}
       {% if user.is_authenticated and not memorial.is_locked %}
-        {% if tribute_form %}
-          <form method="post" action="{% url 'core:memorial_tribute' slug=memorial.slug %}" class="mb-6 border border-gray-700 rounded-lg p-4 bg-gray-950/50">
+        <div id="tribute-form-wrapper" class="mb-6 border border-gray-700 rounded-lg p-4 bg-gray-950/50">
+          <form id="tribute-form" method="post" action="{% url 'core:memorial_tribute' slug=memorial.slug %}">
             {% csrf_token %}
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
               <div>
@@ -104,8 +138,13 @@
               </div>
               <div>
                 <label class="block text-xs text-gray-500 mb-1">Relationship</label>
-                <input type="text" name="relationship_tag" value="Friend"
-                       class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-1.5 text-sm text-gray-200 focus:border-sky-500 focus:outline-none">
+                <select name="relationship_tag" class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-1.5 text-sm text-gray-200 focus:border-sky-500 focus:outline-none">
+                  <option value="Friend">Friend</option>
+                  <option value="Family">Family</option>
+                  <option value="Colleague">Colleague</option>
+                  <option value="Neighbor">Neighbor</option>
+                  <option value="Community">Community</option>
+                </select>
               </div>
             </div>
             <div class="mb-3">
@@ -117,24 +156,44 @@
                 <option value="photo">Archival Photograph</option>
               </select>
             </div>
+
+            <div class="mb-3">
+              <label class="block text-xs text-gray-500 mb-1">Photo (optional)</label>
+              <div id="tribute-photo-dropzone"
+                   class="border border-dashed border-gray-700 rounded p-3 text-center text-xs text-gray-500 cursor-pointer hover:border-sky-500/50 transition">
+                Drop a photo or click to select
+                <input type="file" id="tribute-photo-input" accept="image/*" class="hidden">
+              </div>
+              <p id="tribute-photo-hash" class="text-xs text-gray-600 font-mono mt-1 break-all hidden"></p>
+              <input type="hidden" name="media_hash" id="tribute_media_hash" value="">
+            </div>
+
             <div class="mb-3">
               <label class="block text-xs text-gray-500 mb-1">Content</label>
               <textarea name="content" rows="4" required
                         class="w-full bg-gray-900 border border-gray-700 rounded px-3 py-2 text-sm text-gray-200 focus:border-sky-500 focus:outline-none"></textarea>
             </div>
-            <button type="submit" class="px-4 py-1.5 rounded bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium transition">
-              Post Tribute
-            </button>
+
+            <div class="flex items-center gap-3">
+              <button type="submit" class="px-4 py-1.5 rounded bg-sky-600 hover:bg-sky-500 text-white text-sm font-medium transition">
+                Post Tribute
+              </button>
+              <span id="signing-status" class="text-xs flex items-center gap-1 hidden">
+                <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                <span class="text-amber-400">Signing via bridge...</span>
+              </span>
+            </div>
           </form>
-        {% else %}
-          <a href="{% url 'core:memorial_tribute' slug=memorial.slug %}" class="mb-4 inline-block text-sm text-sky-400 hover:text-sky-300 transition">
-            + Write a Tribute
-          </a>
-        {% endif %}
+        </div>
+      {% else %}
+        <a href="{% url 'core:memorial_tribute' slug=memorial.slug %}" class="mb-4 inline-block text-sm text-sky-400 hover:text-sky-300 transition">
+          + Write a Tribute
+        </a>
       {% endif %}
 
+      {# Pinned Tributes #}
       {% for t in pinned_tributes %}
-        <div class="border border-emerald-500/30 rounded-lg p-4 mb-3 bg-emerald-500/5">
+        <div class="border border-emerald-500/30 rounded-lg p-4 mb-3 bg-emerald-500/5" data-tribute-type="{{ t.tribute_type }}">
           <div class="flex items-center gap-2 mb-1">
             <span class="text-xs font-semibold text-emerald-400">PINNED</span>
             <span class="text-xs text-gray-500">{{ t.author_name }}</span>
@@ -142,12 +201,31 @@
             <span class="text-xs text-gray-600">{{ t.get_tribute_type_display }}</span>
           </div>
           <p class="text-sm text-gray-300 whitespace-pre-wrap">{{ t.content }}</p>
-          <p class="text-xs text-gray-600 mt-2">{{ t.created_at|date:"M j, Y" }}</p>
+          {% if t.media_hash %}
+            <img src="https://cdn.iyou.me/blob/{{ t.media_hash }}" alt="Tribute photo"
+                 class="mt-2 max-w-xs rounded border border-gray-700" onerror="this.style.display='none'">
+          {% endif %}
+          <div class="flex items-center justify-between mt-2">
+            <p class="text-xs text-gray-600">{{ t.created_at|date:"M j, Y" }}</p>
+            {% if is_custodian %}
+              <div class="flex items-center gap-2">
+                <button class="pin-btn text-xs px-2 py-0.5 rounded border border-gray-700 text-gray-400 hover:bg-gray-800 transition"
+                        data-tribute-id="{{ t.id }}" data-action="{% url 'core:tribute_toggle_pin' tribute_id=t.id %}">
+                  {% if t.is_pinned %}Unpin{% else %}Pin{% endif %}
+                </button>
+                <button class="hide-btn text-xs px-2 py-0.5 rounded border border-gray-700 text-gray-400 hover:bg-gray-800 transition"
+                        data-tribute-id="{{ t.id }}" data-action="{% url 'core:tribute_toggle_hide' tribute_id=t.id %}">
+                  Hide
+                </button>
+              </div>
+            {% endif %}
+          </div>
         </div>
       {% endfor %}
 
+      {# Regular Tributes #}
       {% for t in tributes %}
-        <div class="border border-gray-800 rounded-lg p-4 mb-3 hover:border-gray-700 transition">
+        <div class="border border-gray-800 rounded-lg p-4 mb-3 hover:border-gray-700 transition" data-tribute-type="{{ t.tribute_type }}">
           <div class="flex items-center gap-2 mb-1">
             <span class="text-xs text-gray-400">{{ t.author_name }}</span>
             <span class="text-xs text-gray-600 font-mono">{{ t.relationship_tag }}</span>
@@ -155,7 +233,25 @@
             <span class="text-xs text-gray-600">{{ t.get_tribute_type_display }}</span>
           </div>
           <p class="text-sm text-gray-300 whitespace-pre-wrap">{{ t.content }}</p>
-          <p class="text-xs text-gray-600 mt-2">{{ t.created_at|date:"M j, Y" }}</p>
+          {% if t.media_hash %}
+            <img src="https://cdn.iyou.me/blob/{{ t.media_hash }}" alt="Tribute photo"
+                 class="mt-2 max-w-xs rounded border border-gray-700" onerror="this.style.display='none'">
+          {% endif %}
+          <div class="flex items-center justify-between mt-2">
+            <p class="text-xs text-gray-600">{{ t.created_at|date:"M j, Y" }}</p>
+            {% if is_custodian %}
+              <div class="flex items-center gap-2">
+                <button class="pin-btn text-xs px-2 py-0.5 rounded border border-gray-700 text-gray-400 hover:bg-gray-800 transition"
+                        data-tribute-id="{{ t.id }}" data-action="{% url 'core:tribute_toggle_pin' tribute_id=t.id %}">
+                  Pin
+                </button>
+                <button class="hide-btn text-xs px-2 py-0.5 rounded border border-gray-700 text-gray-400 hover:bg-gray-800 transition"
+                        data-tribute-id="{{ t.id }}" data-action="{% url 'core:tribute_toggle_hide' tribute_id=t.id %}">
+                  Hide
+                </button>
+              </div>
+            {% endif %}
+          </div>
         </div>
       {% empty %}
         <p class="text-sm text-gray-500 text-center py-8">No tributes yet. Be the first to share a memory.</p>
@@ -163,4 +259,74 @@
     </div>
   </div>
 </div>
+
+{% block extra_js %}
+<script>
+(function() {
+  // --- Candle Light ---
+  const candleBtn = document.getElementById('candle-btn');
+  if (candleBtn) {
+    candleBtn.addEventListener('click', async function() {
+      const slug = this.dataset.slug;
+      const resp = await fetch('/memorial/' + slug + '/candle/', {
+        method: 'POST',
+        headers: {
+          'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || '',
+        },
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        document.getElementById('candle-count').textContent = data.candle_count;
+      }
+    });
+  }
+
+  // --- Tribute Filter Pills ---
+  const pills = document.querySelectorAll('.tribute-pill');
+  pills.forEach(function(pill) {
+    pill.addEventListener('click', function() {
+      pills.forEach(function(p) {
+        p.className = 'tribute-pill text-xs px-3 py-1 rounded-full border border-gray-700 text-gray-400 hover:border-gray-600 transition';
+      });
+      this.className = 'tribute-pill text-xs px-3 py-1 rounded-full border border-sky-500/40 text-sky-400 bg-sky-500/10 transition';
+      const filter = this.dataset.filter;
+      document.querySelectorAll('[data-tribute-type]').forEach(function(card) {
+        if (filter === 'all' || card.dataset.tributeType === filter) {
+          card.style.display = '';
+        } else {
+          card.style.display = 'none';
+        }
+      });
+    });
+  });
+
+  // --- Tribute Photo Dropzone ---
+  const pDz = document.getElementById('tribute-photo-dropzone');
+  const pInput = document.getElementById('tribute-photo-input');
+  const pHashEl = document.getElementById('tribute-photo-hash');
+  if (pDz && pInput) {
+    pDz.addEventListener('click', () => pInput.click());
+    pInput.addEventListener('change', async () => {
+      if (pInput.files.length) {
+        const result = await BlossomSigner.uploadToBlossom(pInput.files[0]);
+        document.getElementById('tribute_media_hash').value = result.hash;
+        pHashEl.textContent = result.hash;
+        pHashEl.classList.remove('hidden');
+      }
+    });
+  }
+
+  // --- Custodian Pin/Hide ---
+  document.querySelectorAll('.pin-btn, .hide-btn').forEach(function(btn) {
+    btn.addEventListener('click', async function() {
+      const resp = await fetch(this.dataset.action, {
+        method: 'POST',
+        headers: { 'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]')?.value || '' },
+      });
+      if (resp.ok) location.reload();
+    });
+  });
+})();
+</script>
+{% endblock %}
 {% endblock %}
