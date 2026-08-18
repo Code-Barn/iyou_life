@@ -3,12 +3,13 @@
 **Last synced:** 2026-08-17
 **Ecosystem Role:** Decentralized Memorialization & Sovereign Legacy Preservation (`life.iyou.me`)
 **Palette:** `sky-500` (#0ea5e9) | **Auth:** PKCE OIDC (`did:key:...`)
+**Test Suite:** 91/91 green | 0 Ruff violations
 
 ---
 
 ## Phase 1: Greenfield Scaffolding & System Bootstrap
 
-> **Status: COMPLETED**
+> **Status: COMPLETED** — commit `4350923`
 
 - [x] Python 3.12+ / Django 5.2 configuration via `uv`
 - [x] Passwordless PKCE OIDC auth backend (`apps/core/auth.py`) mapping `sub` -> DID
@@ -20,9 +21,9 @@
 
 ---
 
-## Phase 2: Option 1 — Blossom Media Ingestion & Nostr Tribute Pipeline
+## Phase 2: Blossom Media Ingestion & Nostr Tribute Pipeline
 
-> **Status: COMPLETED**
+> **Status: COMPLETED** — commit `d0cb4e9`
 
 - [x] **Blossom (BUD-01) Media Pipeline**
   - [x] Client-side SHA-256 media hashing in browser (`crypto.subtle.digest`)
@@ -31,7 +32,7 @@
   - [x] CDN integration helper for `https://cdn.iyou.me/blob/<hash>` resolution
 - [x] **Nostr Event Signing & Loopback Bridge**
   - [x] Client-side loopback connector (`ws://127.0.0.1:9001` / `wss://home.iyou.me:9001`)
-  - [x] Nostr Kind 1111 / Kind 1 tribute payload builder with tagging (`["e", memorial_uuid]`, `["rel", tag]`, `["t", type]`)
+  - [x] Nostr Kind 1111 / Kind 1 tribute payload builder with tagging
   - [x] Graceful 300ms bridge timeout probe with manual fallback modal
 - [x] **Interactive Memorial Features**
   - [x] One-click virtual candle lighting with instant UI count increment
@@ -41,9 +42,9 @@
 
 ---
 
-## Phase 3: Option 2 — `iyou_name` Kinship Attestation & Sovereign Claim Bridge
+## Phase 3: `iyou_name` Kinship Attestation & Sovereign Claim Bridge
 
-> **Status: COMPLETED**
+> **Status: COMPLETED** — commit `ae0a459`
 
 - [x] **Genealogical Kinship Verification Engine**
   - [x] Kinship attestation schema definition (Spouse, Child, Parent, Sibling, Grandchild, Executor)
@@ -62,7 +63,9 @@
 
 ---
 
-## Phase 4: Option 3 — Ecosystem Hub Integration & Cluster Seeding
+## Phase 4: Ecosystem Hub Integration & Cluster Seeding
+
+> **Status: PENDING (External repos — not in scope for iyou_life)**
 
 - [ ] **`omni_social` Central Hub Registration**
   - [ ] Register `life` (`sky` accent, `https://life.iyou.me`) in `generate_templates.py`
@@ -78,7 +81,7 @@
 
 ## Phase 5: Anti-Vandalism & Commemoration Lock Hardening
 
-> **Status: COMPLETED**
+> **Status: COMPLETED** — commit `ed5df99`
 
 - [x] Commemoration Lock toggle (`/memorial/<slug>/lock/`) — custodian + admin gated, system tribute audit
 - [x] Edit guard: locked memorials reject bio edits with warning, tributes and candles remain open
@@ -88,3 +91,13 @@
 - [x] Multi-stage Dockerfile (builder + runtime), docker-entrypoint.sh, .dockerignore, .env.example
 - [x] gunicorn 22.0+ production WSGI server
 - [x] 91/91 unit tests green (37 + 22 + 17 + 15) + 0 Ruff violations
+
+---
+
+## Phase 6: Documentation Finalization
+
+> **Status: COMPLETED** — commit (this)
+
+- [x] `AGENT.md` — ecosystem agent standards, invariants, routes, test matrix
+- [x] `docs/LIFE_DEVELOPER_GUIDE.md` — full reference with env vars, routes, test breakdown, Docker spec
+- [x] `TODO.md` — all in-repo phases sealed with commit hashes
