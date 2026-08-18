@@ -1,22 +1,67 @@
-# Python-generated files
+# Python
 __pycache__/
 *.py[oc]
+*.pyd
 build/
 dist/
 wheels/
-*.egg-info
+*.egg-info/
+*.egg
 
 # Virtual environments
-.venv
+.venv/
+.python-version
+
+# uv / pip
+.uv/
+pip-log.txt
 
 # Django
 db.sqlite3
+db.sqlite3-journal
 staticfiles/
+media/
 *.log
+
+# Environment secrets
 .env
+.env.*
+!.env.example
+
+# Ruff
+.ruff_cache/
+
+# Testing
+.coverage
+htmlcov/
+.pytest_cache/
+*.cover
 
 # IDE
 .idea/
 .vscode/
 *.swp
 *.swo
+*~
+.project
+.settings/
+
+# macOS
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# Docker
+docker-compose.override.yml
+
+# Node (if used for Tailwind builds)
+node_modules/
+npm-debug.log*
+
+# Mypy
+.mypy_cache/
+
+# Database backups
+*.dump
+*.sql.gz
