@@ -4,26 +4,39 @@ Maps the OIDC `sub` claim directly to `User.username` as a DID string
 (`did:key:z6Mk...`).  Accounts are created on first authenticated login
 with unusable passwords — password auth is strictly disabled.
 """
+import logging
+
+from django.contrib.auth import get_user_model
 from mozilla_django_oidc.auth import OIDCAuthenticationBackend
+
+logger = logging.getLogger(__name__)
+UserModel = get_user_model()
 
 
 class PKCEOIDCAuthenticationBackend(OIDCAuthenticationBackend):
-    """Sole auth backend.  Sub claim = DID = username."""
+    """Sole auth backend. Sub claim = DID = username."""
+
+    def verify_claims(self, claims):
+        verified = "sub" in claims
+        if not verified:
+            logger.warning(f"OIDC claims missing 'sub': {claims}")
+        return verified
+
+    def filter_users_by_claims(self, claims):
+        sub = claims.get("sub")
+        if not sub:
+            return UserModel.objects.none()
+        return UserModel.objects.filter(username=sub)
 
     def create_user(self, claims):
-        did = claims.get("sub", "")
-        username = did
-        email = claims.get("email", "")
-        first_name = claims.get("given_name", "")
-        last_name = claims.get("family_name", "")
-        user = self.UserModel.objects.create_user(
-            username=username,
-            email=email,
-            first_name=first_name,
-            last_name=last_name,
+        sub = claims.get("sub")
+        user = UserModel.objects.create_user(
+            username=sub,
+            email=claims.get("email", ""),
         )
         user.set_unusable_password()
         user.save()
+        logger.info(f"Created new sovereign user via OIDC: {sub}")
         return user
 
     def update_user(self, user, claims):
@@ -32,9 +45,3 @@ class PKCEOIDCAuthenticationBackend(OIDCAuthenticationBackend):
         user.last_name = claims.get("family_name", user.last_name)
         user.save()
         return user
-
-    def filter_users_by_claims(self, claims):
-        did = claims.get("sub", "")
-        if not did:
-            return self.UserModel.objects.none()
-        return self.UserModel.objects.filter(username=did)
