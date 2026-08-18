@@ -1,5 +1,4 @@
 """Django settings for iyou_life — life.iyou.me."""
-import os
 from pathlib import Path
 
 import environ
@@ -69,6 +68,10 @@ AUTHENTICATION_BACKENDS = [
     "apps.core.auth.PKCEOIDCAuthenticationBackend",
 ]
 
+# --- Reverse Proxy SSL Headers (Traefik) ---
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+USE_X_FORWARDED_HOST = True
+
 # --- Passwordless OIDC / PKCE ---
 OIDC_RP_CLIENT_ID = env("OIDC_RP_CLIENT_ID", default="iyou-life-satellite-client")
 OIDC_RP_CLIENT_SECRET = ""  # PKCE — secretless
@@ -100,6 +103,11 @@ LOGIN_URL = "/oidc/authenticate/"
 OIDC_USE_PKCE = True
 OIDC_CODE_CHALLENGE_METHOD = "S256"
 
+OIDC_AUTHENTICATION_CALLBACK_URL = env(
+    "OIDC_AUTHENTICATION_CALLBACK_URL",
+    default="https://life.iyou.me/oidc/callback/",
+)
+
 # --- Cookie Isolation ---
 SESSION_COOKIE_NAME = "life_sessionid"
 CSRF_COOKIE_NAME = "life_csrftoken"
@@ -111,6 +119,7 @@ CSRF_COOKIE_SAMESITE = "Lax"
 # --- Static Files ---
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+STATICFILES_DIRS = [BASE_DIR / "static"]
 STORAGES = {
     "staticfiles": {
         "BACKEND": env(
