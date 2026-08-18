@@ -73,40 +73,40 @@ SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 USE_X_FORWARDED_HOST = True
 
 # --- Passwordless OIDC / PKCE ---
-OIDC_RP_CLIENT_ID = env("OIDC_RP_CLIENT_ID", default="iyou-life-satellite-client")
-OIDC_RP_CLIENT_SECRET = ""  # PKCE — secretless
-OIDC_RP_SIGN_ALGO = "RS256"
 
+# OIDC Provider Endpoints (iyou_idp canonical endpoints)
 OIDC_BASE_URL = env("OIDC_BASE_URL", default="https://iyou.me")
 OIDC_OP_AUTHORIZATION_ENDPOINT = env(
     "OIDC_OP_AUTHORIZATION_ENDPOINT",
-    default=f"{OIDC_BASE_URL}/o/authorize/",
+    default=f"{OIDC_BASE_URL}/openid/authorize/",
 )
 OIDC_OP_TOKEN_ENDPOINT = env(
     "OIDC_OP_TOKEN_ENDPOINT",
-    default=f"{OIDC_BASE_URL}/o/token/",
+    default=f"{OIDC_BASE_URL}/openid/token/",
 )
 OIDC_OP_USER_ENDPOINT = env(
     "OIDC_OP_USER_ENDPOINT",
-    default=f"{OIDC_BASE_URL}/o/userinfo/",
+    default=f"{OIDC_BASE_URL}/openid/userinfo/",
 )
 OIDC_OP_JWKS_ENDPOINT = env(
     "OIDC_OP_JWKS_ENDPOINT",
-    default=f"{OIDC_BASE_URL}/o/.well-known/jwks.json",
+    default=f"{OIDC_BASE_URL}/openid/jwks/",
 )
+
+# Client Configuration
+OIDC_RP_CLIENT_ID = env("OIDC_RP_CLIENT_ID", default="iyou-life-satellite-client")
+OIDC_RP_CLIENT_SECRET = ""  # PKCE — secretless
+OIDC_RP_SIGN_ALGO = "RS256"
+OIDC_RP_SCOPES = "openid profile email"
+OIDC_USE_PKCE = True
+OIDC_CODE_CHALLENGE_METHOD = "S256"
+
+# Callback URL name (must be the URL route name for reverse(), NOT an absolute URL)
+OIDC_AUTHENTICATION_CALLBACK_URL = "oidc_authentication_callback"
 
 LOGIN_REDIRECT_URL = "/"
 LOGOUT_REDIRECT_URL = "/"
 LOGIN_URL = "/oidc/authenticate/"
-
-# OIDC PKCE support
-OIDC_USE_PKCE = True
-OIDC_CODE_CHALLENGE_METHOD = "S256"
-
-OIDC_AUTHENTICATION_CALLBACK_URL = env(
-    "OIDC_AUTHENTICATION_CALLBACK_URL",
-    default="https://life.iyou.me/oidc/callback/",
-)
 
 # --- Cookie Isolation ---
 SESSION_COOKIE_NAME = "life_sessionid"
