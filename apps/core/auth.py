@@ -16,6 +16,18 @@ UserModel = get_user_model()
 class PKCEOIDCAuthenticationBackend(OIDCAuthenticationBackend):
     """Sole auth backend. Sub claim = DID = username."""
 
+    def authenticate(self, request, **kwargs):
+        """Preserve code_verifier on the backend instance across internal method calls."""
+        self._code_verifier = kwargs.get("code_verifier")
+        return super().authenticate(request, **kwargs)
+
+    def get_token(self, payload):
+        """Inject code_verifier into the back-channel token exchange payload."""
+        if hasattr(self, "_code_verifier") and self._code_verifier:
+            payload["code_verifier"] = self._code_verifier
+            logger.debug("Injected PKCE code_verifier into token exchange payload.")
+        return super().get_token(payload)
+
     def verify_claims(self, claims):
         verified = "sub" in claims
         if not verified:
