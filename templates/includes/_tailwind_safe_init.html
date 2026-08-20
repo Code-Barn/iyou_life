@@ -1,23 +1,21 @@
-{# Tailwind CDN + theme configuration — include in <head> before any component rendering #}
-<script src="https://cdn.tailwindcss.com"></script>
+<!-- Tailwind Safe Initialization - Prevents "Can't find variable: tailwind" errors -->
 <script>
-  tailwind.config = {
-    darkMode: 'class',
-    theme: {
-      extend: {
-        colors: {
-          sky: {
-            400: '#38bdf8',
-            500: '#0ea5e9',
-            600: '#0284c7',
-          },
-          onyx: '#0B0F19',
-          slate: {
-            850: '#141b2d',
-            950: '#0a0e1a',
-          },
-        },
-      },
-    },
-  }
+// Prevent script execution crashes if runtime tailwind variables are unresolved
+if (typeof tailwind !== 'undefined') {
+    tailwind.config = { 
+        theme: { 
+            extend: { 
+                colors: { 
+                    // App accent color for dynamic theming
+                    'accent': 'var(--color-accent)'
+                } 
+            } 
+        } 
+    };
+}
 </script>
+<style>
+    :root {
+        --color-accent: #0EA5E9;
+    }
+</style>

@@ -1,6 +1,19 @@
 {% load static %}{% spaceless %}<!DOCTYPE html>
 <html lang="en" class="dark">
 <head>
+  <script>
+    (function() {
+      var cookieMatch = document.cookie.match(/(?:^|; )life_theme=([^;]*)/);
+      var cookieTheme = cookieMatch ? decodeURIComponent(cookieMatch[1]) : null;
+      var localTheme = localStorage.getItem('life_theme');
+      var theme = cookieTheme || localTheme || 'dark';
+      if (theme === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    })();
+  </script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}iyou_life{% endblock %} — life.iyou.me</title>
@@ -29,7 +42,7 @@
   <link rel="stylesheet" href="{% static 'css/life.css' %}">
   {% block extra_head %}{% endblock %}
 </head>
-<body class="bg-onyx text-gray-200 min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col transition-colors duration-200 bg-slate-50 text-slate-900 dark:bg-[#0B0F19] dark:text-gray-200">
   {% include "includes/_ecosystem_bar.html" %}
   {% include "includes/_standard_header.html" %}
   {% include "includes/_nav.html" %}
@@ -38,8 +51,8 @@
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="border-t border-gray-800 py-6 text-center text-sm text-gray-500">
-    <p>&copy; {{ year|default:"2026" }} iyou_life &mdash; sovereign memorialization on <span class="text-sky-500">life.iyou.me</span></p>
+  <footer class="border-t border-slate-200 dark:border-gray-800 py-6 text-center text-sm text-slate-400 dark:text-gray-500 transition-colors duration-200">
+    <p>&copy; {{ year|default:"2026" }} iyou_life &mdash; sovereign memorialization on <span class="text-sky-500 dark:text-sky-500">life.iyou.me</span></p>
   </footer>
 
   <script src="{% static 'js/theme.js' %}"></script>
